@@ -19,7 +19,7 @@ Highly adaptable procedural dungeon generation algorithm built in Unity/C# with 
 | Delaunay Triangulation (Bowyer-Watson Algorithm | Creates a mesh/graph from a list of blueprints that can later be used to connect them with A*.                        | ![Static Badge](https://img.shields.io/badge/Version-1.0.0-lightblue) | ![Static Badge](https://img.shields.io/badge/Status-Active-Green)<br>        |
 | Pathfinding                                     | Connecting corridors with four with A* using four swappable heuristics to effect path style.                          | ![Static Badge](https://img.shields.io/badge/Version-1.0.0-lightblue) | ![Static Badge](https://img.shields.io/badge/Status-Active-Green)<br>        |
 | The Drunkard's Walk                             | Places blueprints randomly in a connected path. Can diverge off other paths and has a recursive safety check feature. | ![Static Badge](https://img.shields.io/badge/Version-1.0.0-lightblue) | ![Static Badge](https://img.shields.io/badge/Status-Active-Green)<br>        |
-| Room Parsing                                    | Blueprints are parsed and rooms are chosen to spawn based on their patterns.                                          | ![Static Badge](https://img.shields.io/badge/Version-1.0.0-lightblue) | ![Static Badge](https://img.shields.io/badge/Status-Reworking-brown)<br><br> |
+| Room Matching                                   | Blueprints are matched against shapes and rooms are chosen to spawn based on their patterns.                          | ![Static Badge](https://img.shields.io/badge/Version-1.0.0-lightblue) | ![Static Badge](https://img.shields.io/badge/Status-Active-Green)<br> 		 |
 | Player State Machine                            | An NFA is used to transition the player's states. Also made in a way to support a complex ability system.             | ![Static Badge](https://img.shields.io/badge/Version-1.0.0-lightblue) | ![Static Badge](https://img.shields.io/badge/Status-Partial-hotpink)<br>     |
 | Command Line Interface                          | Custom CLI with global commands to help debugging.                                                                    | ![Static Badge](https://img.shields.io/badge/Version-1.0.0-lightblue) | ![Static Badge](https://img.shields.io/badge/Status-Active-Green)<br>        |
 
@@ -35,7 +35,7 @@ I've always admired how games like _The Binding of Isaac_, _Enter the Gungeon_, 
 
 The algorithm was made in Unity 3D but can be rewritten to work in any game engine.
 ## Blueprints
-Blueprints are the backbone of the algorithm. They must exist in order for any rooms to generate. Blueprints are simply single-celled marks on a grid that tell the algorithm "a room can eventually spawn here". When the blueprints are done generating a second pass then parses the blueprints and generates rooms based on a set of rules. Think of how Rule-Tiles work in game engines.
+Blueprints are the backbone of the algorithm. They must exist in order for any rooms to generate. Blueprints are simply single-celled marks on a grid that tell the algorithm "a room can eventually spawn here". When the blueprints are done generating a second pass then matches the blueprints against shapes and generates rooms based on a set of rules. Think of how Rule-Tiles work in game engines.
 
 ![Blueprints being generated.](Docs/images/unique_blueprints.png)
 ```
@@ -43,7 +43,7 @@ public class Blueprint
 {
     public readonly string CellID;
     public readonly Vector3Int Position;    // Position of blueprint coords on grid
-    public bool Available { get; set; }       // Prevents/allows parsing algorithm to use blueprint
+    public bool Available { get; set; }       // Prevents/allows matching algorithm to use blueprint
     public bool[] EntryPointFlags { get; set; }
 
     // Constructor
@@ -56,7 +56,7 @@ public class Blueprint
     }
 }
 ```
-To prevent blueprints from spawning on top of other blueprints a Dictionary is used. A C# dictionary has O(1) lookup time, cannot contain duplicates, and can allocate space dynamically. To prevent rooms from spawning on top of each other blueprints house a flag called `Available` that tells the room parser whether or not to include the blueprint in it's check. Finally, `EntryPointFlags` tell the room what doorways it needs to open. These flags are determined during the blueprint pass of the algorithm.
+To prevent blueprints from spawning on top of other blueprints a Dictionary is used. A C# dictionary has O(1) lookup time, cannot contain duplicates, and can allocate space dynamically. To prevent rooms from spawning on top of each other blueprints house a flag called `Available` that tells the room matcher whether or not to include the blueprint in it's check. Finally, `EntryPointFlags` tell the room what doorways it needs to open. These flags are determined during the blueprint pass of the algorithm.
 ## Blueprint Operations
 As the project started getting larger it was essential to have a decent debugging system in place. Procedural generation is already hard to debug as it is, many errors are semantic and cannot be traced through code directly. At the time, the procedural generator executed all of its code in one go, but I wanted a way to step through each process individually, something akin to setting breakpoints in code. This is when I had the idea of applying concepts from assembly and instruction set architecture to my algorithm. Little did I know that building this debugger would end up making my procedural generator more dynamic and controllable than ever before.
 
@@ -288,7 +288,7 @@ Zones connect to one another through intermediary zones I call "Connection Zones
 
 As of now, Zones are purely containers that house unique rooms, branches, and bounds that contain their blueprints. A controller still determines zone generation, though in a future update, Zones will be able to house their own operations and blueprint graph for unique generation rules.
 ## Unique Blueprint Placement
-Unique rooms are rooms determined by their zone before runtime; the blueprints generated in place of these rooms _are not_ to be included later in the room parsing procedure. These are most likely boss rooms, mini-boss rooms, large rooms, or any rooms whose blueprint shape would be difficult or impossible to parse later.
+Unique rooms are rooms determined by their zone before runtime; the blueprints generated in place of these rooms _are not_ to be included later in the room matching procedure. These are most likely boss rooms, mini-boss rooms, large rooms, or any rooms whose blueprint shape would be difficult or impossible to parse later.
 
 These rooms can either be fixed (placed in a set position) or bounded (placed randomly within set bounds). Both cases have their respective blueprint operations. The blueprints generated from this operation can later be used as points for the Delaunay and A\* operations.
 ## Divergent Blueprint Placement
@@ -357,10 +357,10 @@ private bool BlueprintDrunkardWalkRecursive(BoundsInt bounds, Blueprint previous
 }
 ```
 Drunkard's Walk is still used today for branches that can lead to rewards, trials, and secrets.
-## Room Parsing
-The final pass of the algorithm parses all available blueprints and determines what prefab rooms can be generated from them. The parsing rules are simple for now, and only four room shapes can currently be generated: "Small" rooms take up a (1, 1, 1) space, "Long" rooms take up a (2, 1, 1) space, "Tall" rooms take up a (1, 2, 1) space, and "Big" rooms take up a (2, 1, 2) space. For a future update, I'd like to rework the parsing algorithm to generate rooms of any shape using recursion and rules.
+## Room Matching
+The final pass of the algorithm matches shapes against all available blueprints and determines what prefab rooms can be generated from them.
 #### Room Entry Points
-As stated earlier, the Blueprint class contains an array called `EntryPointFlags`. This communicates which walls need entranceways connecting to adjacent rooms. The parser detects which face of the blueprint corresponds to which wall of the room by matching the array index.
+As stated earlier, the Blueprint class contains an array called `EntryPointFlags`. This communicates which walls need entranceways connecting to adjacent rooms. The matcher detects which face of the blueprint corresponds to which wall of the room by matching the array index.
 
 - Index 0 — Right Face (1, 0, 0)
 - Index 1 — Left Face (-1, 0, 0)
@@ -541,7 +541,6 @@ CommandRegistry.RegisterCommand(new ConsoleCommand(
     }));
 ```
 ## Upcoming Features
-- Rework room parsing algorithm using recursive descent and grid rules
 - Disconnect Unity dependencies and store code in DLL
 - Use Unity's graphing toolkit to replace hardcoded blueprint graph
 - Chunk loading

@@ -43,7 +43,7 @@ namespace RyansLibrary.Labyrinth
     /// one of its side/alt paths). Doubles as both: the SerializeField settings above (room-shape prefab pools,
     /// spawn chances, desired length) are read while the BlueprintOperation graph is being built, while
     /// BlueprintList/_rooms are populated during Execute() as generation actually runs (see DrunkardWalkBlueprintOp,
-    /// which appends to BlueprintList, and RoomGenerator.ParsePathAndGenerateRooms, which appends to _rooms).
+    /// which appends to BlueprintList, and RoomGenerator.GenerateRoomsFromPath, which appends to _rooms).
     /// Must have Initialize() called before generation starts and IsInitialized checked before use, since a Path
     /// asset can be shared/reused across multiple generation runs.
     /// </summary>

@@ -15,7 +15,7 @@ namespace RyansLibrary.Labyrinth
     public class RoomGenerator
     {
         private MapGenerationContext _context;
-        private BlueprintParser _parser;
+        private ShapeMatcher _matcher;
         private int _gridUnitSize;          // Conventional size of a 1:1 pathEntry
         private Transform _roomContainer;   // GameObject that will hold rooms
 
@@ -23,15 +23,15 @@ namespace RyansLibrary.Labyrinth
         {
             // Null args are reported when generation is attempted (see IsGeneratorValid), not here
             _context = context;
-            _parser = _context != null ? new BlueprintParser(_context.BlueprintDictionary) : null;
+            _matcher = _context != null ? new ShapeMatcher(_context.BlueprintDictionary) : null;
 
             _gridUnitSize = gridUnitSize;
             _roomContainer = roomContainer;
         }
 
-        public bool ParsePathAndGenerateRooms(Path path)
+        public bool GenerateRoomsFromPath(Path path)
         {
-            if (!CheckParsable(path, out List<ShapeData> shapes))
+            if (!CheckValid(path, out List<ShapeData> shapes))
                 return false;
 
             foreach (Blueprint currentBlueprint in path.BlueprintList)
@@ -40,7 +40,7 @@ namespace RyansLibrary.Labyrinth
                 if (!currentBlueprint.Available)
                     continue;
 
-                if (ParseBlueprintAndGenerateRoom(path, shapes, currentBlueprint) == null)
+                if (MatchAndGenerateRoomFromBlueprint(path, shapes, currentBlueprint) == null)
                     return false;
             }
 
@@ -48,11 +48,11 @@ namespace RyansLibrary.Labyrinth
         }
 
         /// <summary>
-        /// Checks the generator and path before parsing, and pulls out the shapes the parser will try to fit.
-        /// Callers that step the parser themselves (see MapGeneratorController.GeneratePathRooms) call this once per
-        /// path, then ParseBlueprintAndGenerateRoom once per available blueprint.
+        /// Checks the generator and path before matching, and pulls out the shapes the matcher will try to fit.
+        /// Callers that step the matcher themselves (see MapGeneratorController.GeneratePathRooms) call this once per
+        /// path, then MatchAndGenerateRoomFromBlueprint once per available blueprint.
         /// </summary>
-        public bool CheckParsable(Path path, out List<ShapeData> shapes)
+        public bool CheckValid(Path path, out List<ShapeData> shapes)
         {
             shapes = null;
 
@@ -67,7 +67,7 @@ namespace RyansLibrary.Labyrinth
 
             if (path.BlueprintList == null || path.BlueprintCount <= 0)
             {
-                Debug.LogError($"Path {path.Name} blueprint list was null or has no blueprints to parse");
+                Debug.LogError($"Path {path.Name} blueprint list was null or has no blueprints to match");
                 return false;
             }
 
@@ -75,17 +75,17 @@ namespace RyansLibrary.Labyrinth
         }
 
         /// <summary>
-        /// One parse step: fits shapes around the blueprint, picks a weighted candidate and room for it, then spawns it.
+        /// One matching step: fits shapes around the blueprint, picks a weighted candidate and room for it, then spawns it.
         /// </summary>
         /// <returns>The generated room, or null if any part of the step failed.</returns>
-        public Room ParseBlueprintAndGenerateRoom(Path path, List<ShapeData> shapes, Blueprint currentBlueprint)
+        public Room MatchAndGenerateRoomFromBlueprint(Path path, List<ShapeData> shapes, Blueprint currentBlueprint)
         {
             // Parse blueprints and return all candidates
-            List<ShapeCandidate> candidates = _parser.CheckValidShapes(currentBlueprint, shapes);
+            List<ShapeCandidate> candidates = _matcher.FindValidCandidates(currentBlueprint, shapes);
 
             if (candidates == null || candidates.Count <= 0)
             {
-                Debug.LogError($"Parsing failed on blueprint {currentBlueprint.BlueprintID} in path {path.Name}. " +
+                Debug.LogError($"Room Matching failed on blueprint {currentBlueprint.BlueprintID} in path {path.Name}. " +
                     $"No valid candidates found.");
                 return null;
             }
@@ -95,7 +95,7 @@ namespace RyansLibrary.Labyrinth
 
             if (buckets == null)
             {
-                Debug.LogError($"Parsing failed on blueprint {currentBlueprint.BlueprintID} in path {path.Name}. " +
+                Debug.LogError($"Room Matching failed on blueprint {currentBlueprint.BlueprintID} in path {path.Name}. " +
                     $"No valid candidate buckets made.");
                 return null;
             }
@@ -105,7 +105,7 @@ namespace RyansLibrary.Labyrinth
 
             if (candidate == null)
             {
-                Debug.LogError($"Parsing failed on blueprint {currentBlueprint.BlueprintID} in path {path.Name}. " +
+                Debug.LogError($"Room Matching failed on blueprint {currentBlueprint.BlueprintID} in path {path.Name}. " +
                     $"No candidates chosen from bucketed list.");
                 return null;
             }
@@ -115,7 +115,7 @@ namespace RyansLibrary.Labyrinth
 
             if (pathEntry.Prefab == null)
             {
-                Debug.LogError($"Parsing failed on blueprint {currentBlueprint.BlueprintID} in path {path.Name}. " +
+                Debug.LogError($"Room Matching failed on blueprint {currentBlueprint.BlueprintID} in path {path.Name}. " +
                     $"No room chosen from shape {candidate.Shape}");
                 return null;
             }
@@ -126,7 +126,7 @@ namespace RyansLibrary.Labyrinth
 
             if (room == null)
             {
-                Debug.LogError($"Parsing failed on blueprint {currentBlueprint.BlueprintID} in path {path.Name}. " +
+                Debug.LogError($"Room Matching failed on blueprint {currentBlueprint.BlueprintID} in path {path.Name}. " +
                     $"No room generated.");
                 return null;
             }

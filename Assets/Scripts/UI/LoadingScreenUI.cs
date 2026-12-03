@@ -64,14 +64,14 @@ public class LoadingScreenUI : MonoBehaviour
         MapGeneratorController.OnOperationsStarted += UpdateLoadingText;
         MapGeneratorController.OnOperationExecuted += UpdateLoadingText;
         MapGeneratorController.OnOperationsEnded += UpdateLoadingText;
-        MapGeneratorController.OnRoomParseStarted += UpdateLoadingText;
-        MapGeneratorController.OnRoomParseDone += UpdateLoadingText;
+        MapGeneratorController.OnRoomMatchingStarted += UpdateLoadingText;
+        MapGeneratorController.OnRoomMatchingDone += UpdateLoadingText;
 
         MapGeneratorController.OnGenerationStarted += UpdateTextStatus;
         MapGeneratorController.OnOperationsStarted += UpdateTextStatus;
         MapGeneratorController.OnOperationsEnded += UpdateTextStatus;
-        MapGeneratorController.OnRoomParseStarted += UpdateTextStatus;
-        MapGeneratorController.OnRoomParseDone += UpdateTextStatus;
+        MapGeneratorController.OnRoomMatchingStarted += UpdateTextStatus;
+        MapGeneratorController.OnRoomMatchingDone += UpdateTextStatus;
     }
 
     private void OnDisable()
@@ -89,14 +89,14 @@ public class LoadingScreenUI : MonoBehaviour
         MapGeneratorController.OnOperationsStarted -= UpdateLoadingText;
         MapGeneratorController.OnOperationExecuted -= UpdateLoadingText;
         MapGeneratorController.OnOperationsEnded -= UpdateLoadingText;
-        MapGeneratorController.OnRoomParseStarted -= UpdateLoadingText;
-        MapGeneratorController.OnRoomParseDone -= UpdateLoadingText;
+        MapGeneratorController.OnRoomMatchingStarted -= UpdateLoadingText;
+        MapGeneratorController.OnRoomMatchingDone -= UpdateLoadingText;
 
         MapGeneratorController.OnGenerationStarted -= UpdateTextStatus;
         MapGeneratorController.OnOperationsStarted -= UpdateTextStatus;
         MapGeneratorController.OnOperationsEnded -= UpdateTextStatus;
-        MapGeneratorController.OnRoomParseStarted -= UpdateTextStatus;
-        MapGeneratorController.OnRoomParseDone -= UpdateTextStatus;
+        MapGeneratorController.OnRoomMatchingStarted -= UpdateTextStatus;
+        MapGeneratorController.OnRoomMatchingDone -= UpdateTextStatus;
     }
 
     private void Start()

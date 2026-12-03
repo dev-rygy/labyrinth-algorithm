@@ -20,8 +20,8 @@ namespace RyansLibrary.Labyrinth
     /// <summary>
     /// Houses the RoomCells that make up one parsible _roomShape's footprint (relative cell positions only -
     /// no Walls/Transform data, since a ShapeData asset isn't tied to any specific Room prefab instance).
-    /// Referenced by Path room-shape entries and, eventually, by the recursive-descent room-parsing algorithm
-    /// to match parsed blueprint shapes against.
+    /// Referenced by Path room-shape entries and, eventually, by the recursive room-matching algorithm
+    /// to match blueprint shapes against.
     /// </summary>
     [CreateAssetMenu(fileName = "ShapeData", menuName = "Scriptable Objects/Procedural Generation/Shape Data", order = 3)]
     public class ShapeData : ScriptableObject

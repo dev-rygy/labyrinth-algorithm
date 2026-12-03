@@ -13,10 +13,10 @@ using UnityEngine.TestTools;
 
 namespace RyansLibrary.Labyrinth
 {
-    public class BlueprintParserTests
+    public class ShapeMatcherTests
     {
         private Dictionary<Vector3Int, Blueprint> _blueprintDictionary;
-        BlueprintParser _parser;
+        ShapeMatcher _matcher;
         ShapeData _shape;
         List<ShapeData> _shapes;
 
@@ -25,7 +25,7 @@ namespace RyansLibrary.Labyrinth
         public void SetUp()
         {
             _blueprintDictionary = new();
-            _parser = new BlueprintParser(_blueprintDictionary);
+            _matcher = new ShapeMatcher(_blueprintDictionary);
             _shapes = new();
 
             _shape = MakeShape();
@@ -72,7 +72,7 @@ namespace RyansLibrary.Labyrinth
             _blueprintDictionary.Add(b1.Position, b1);
 
             // Act
-            validShapes = _parser.CheckValidShapes(b1, _shapes);
+            validShapes = _matcher.FindValidCandidates(b1, _shapes);
 
             // Assert
             Assert.AreEqual(1, validShapes.Count);
@@ -91,7 +91,7 @@ namespace RyansLibrary.Labyrinth
             _shapes = new();
 
             // Act
-            validShapes = _parser.CheckValidShapes(b1, _shapes);
+            validShapes = _matcher.FindValidCandidates(b1, _shapes);
 
             // Assert
             LogAssert.Expect(LogType.Error, "Parsing Failed - No possible shapes to parse.");
@@ -115,7 +115,7 @@ namespace RyansLibrary.Labyrinth
             _blueprintDictionary.Add(b5.Position, b5);
 
             // Act
-            validShapes = _parser.CheckValidShapes(b1, _shapes);
+            validShapes = _matcher.FindValidCandidates(b1, _shapes);
 
             // Assert
             Assert.AreEqual(3, validShapes.Count);
@@ -153,7 +153,7 @@ namespace RyansLibrary.Labyrinth
             AddBlueprint(o + Vector3Int.right);
 
             // Act
-            List<ShapeCandidate> validShapes = _parser.CheckValidShapes(middle, _shapes);
+            List<ShapeCandidate> validShapes = _matcher.FindValidCandidates(middle, _shapes);
 
             // Assert
             Assert.AreEqual(3, validShapes.Count);
@@ -188,7 +188,7 @@ namespace RyansLibrary.Labyrinth
             AddBlueprint(o + Vector3Int.right + Vector3Int.forward);
 
             // Act
-            List<ShapeCandidate> validShapes = _parser.CheckValidShapes(start, _shapes);
+            List<ShapeCandidate> validShapes = _matcher.FindValidCandidates(start, _shapes);
 
             // Assert
             Assert.AreEqual(3, validShapes.Count);
@@ -208,7 +208,7 @@ namespace RyansLibrary.Labyrinth
 
         /// <summary>
         /// Two blueprints stacked on Y. This is the only parser level test that walks the up/down
-        /// peek, so it guards against the vertical axis being dropped from ParseBlueprints' peek
+        /// peek, so it guards against the vertical axis being dropped from MatchFrom' peek
         /// chain. Only the 1x1x1 and the 1x2x1 can fit a column.
         /// </summary>
         [Test]
@@ -220,7 +220,7 @@ namespace RyansLibrary.Labyrinth
             AddBlueprint(o + Vector3Int.up);
 
             // Act
-            List<ShapeCandidate> validShapes = _parser.CheckValidShapes(bottomBp, _shapes);
+            List<ShapeCandidate> validShapes = _matcher.FindValidCandidates(bottomBp, _shapes);
 
             // Assert
             Assert.AreEqual(2, validShapes.Count);
@@ -236,7 +236,7 @@ namespace RyansLibrary.Labyrinth
 
         /// <summary>
         /// Two blueprints stacked on Y. This is the only parser level test that walks the up/down
-        /// peek, so it guards against the vertical axis being dropped from ParseBlueprints' peek
+        /// peek, so it guards against the vertical axis being dropped from MatchFrom' peek
         /// chain. Only the 1x1x1 and the 1x2x1 can fit a column.
         /// </summary>
         [Test]
@@ -248,7 +248,7 @@ namespace RyansLibrary.Labyrinth
             AddBlueprint(o + Vector3Int.down);
 
             // Act
-            List<ShapeCandidate> validShapes = _parser.CheckValidShapes(topBp, _shapes);
+            List<ShapeCandidate> validShapes = _matcher.FindValidCandidates(topBp, _shapes);
 
             // Assert
             Assert.AreEqual(2, validShapes.Count);
@@ -281,7 +281,7 @@ namespace RyansLibrary.Labyrinth
             AddBlueprint(o + Vector3Int.right * 2);             // tail, not part of any shape
 
             // Act
-            List<ShapeCandidate> validShapes = _parser.CheckValidShapes(start, _shapes);
+            List<ShapeCandidate> validShapes = _matcher.FindValidCandidates(start, _shapes);
 
             // Assert
             Assert.AreEqual(3, validShapes.Count);
@@ -307,7 +307,7 @@ namespace RyansLibrary.Labyrinth
             List<ShapeData> only2x1x2Shape = new List<ShapeData> { _shapes[3] };
 
             // Act
-            List<ShapeCandidate> validShapes = _parser.CheckValidShapes(start, only2x1x2Shape);
+            List<ShapeCandidate> validShapes = _matcher.FindValidCandidates(start, only2x1x2Shape);
 
             // Assert
             Assert.IsNotNull(validShapes);
@@ -327,7 +327,7 @@ namespace RyansLibrary.Labyrinth
             {
                 // Arrange - a fresh dictionary and parser per iteration
                 Dictionary<Vector3Int, Blueprint> dictionary = new();
-                BlueprintParser parser = new BlueprintParser(dictionary);
+                ShapeMatcher parser = new ShapeMatcher(dictionary);
 
                 Vector3Int o = RandomVector(100000);
                 Blueprint center = new Blueprint(o);
@@ -339,7 +339,7 @@ namespace RyansLibrary.Labyrinth
                 }
 
                 // Act
-                List<ShapeCandidate> validShapes = parser.CheckValidShapes(center, _shapes);
+                List<ShapeCandidate> validShapes = parser.FindValidCandidates(center, _shapes);
 
                 // Assert
                 Assert.AreEqual(3, validShapes.Count, $"Plus blob at {o} produced a different result.");
@@ -365,7 +365,7 @@ namespace RyansLibrary.Labyrinth
             AddBlueprint(o + Vector3Int.right * 5);             // separate blob, not adjacent
 
             // Act
-            List<ShapeCandidate> validShapes = _parser.CheckValidShapes(start, _shapes);
+            List<ShapeCandidate> validShapes = _matcher.FindValidCandidates(start, _shapes);
 
             // Assert
             Assert.AreEqual(1, validShapes.Count);
@@ -391,7 +391,7 @@ namespace RyansLibrary.Labyrinth
             AddBlueprint(o + Vector3Int.right, available: false);
 
             // Act
-            List<ShapeCandidate> validShapes = _parser.CheckValidShapes(start, _shapes);
+            List<ShapeCandidate> validShapes = _matcher.FindValidCandidates(start, _shapes);
 
             // Assert
             Assert.AreEqual(1, validShapes.Count);
@@ -400,7 +400,7 @@ namespace RyansLibrary.Labyrinth
 
         /// <summary>
         /// Handing the parser an already claimed base blueprint. Candidate creation happens before
-        /// the availability guard, so we still get past CheckForValidCells; ParseBlueprints then
+        /// the availability guard, so we still get past CheckForValidCells; MatchFrom then
         /// bails with an error. The contract to lock in: an EMPTY stack comes back, not null, so
         /// callers that do validShapes.Count don't null-ref.
         /// </summary>
@@ -412,7 +412,7 @@ namespace RyansLibrary.Labyrinth
             Blueprint start = AddBlueprint(o, false);
 
             // Act
-            List<ShapeCandidate> validShapes = _parser.CheckValidShapes(start, _shapes);
+            List<ShapeCandidate> validShapes = _matcher.FindValidCandidates(start, _shapes);
 
             // Assert
             LogAssert.Expect(LogType.Error, "Parsing Failed - Base blueprint is not available to parse");
@@ -438,7 +438,7 @@ namespace RyansLibrary.Labyrinth
                 (Vector3Int.right, CellState.NoBlueprint));
 
             // Act
-            List<ShapeCandidate> validShapes = _parser.CheckValidShapes(start, new List<ShapeData> { negativeSpaceOnly });
+            List<ShapeCandidate> validShapes = _matcher.FindValidCandidates(start, new List<ShapeData> { negativeSpaceOnly });
 
             // Assert
             LogAssert.Expect(LogType.Error, new Regex("No viable origins found"));
@@ -461,7 +461,7 @@ namespace RyansLibrary.Labyrinth
             ShapeData emptyShape = MakeShape();     // zero cells
 
             // Act
-            List<ShapeCandidate> validShapes = _parser.CheckValidShapes(start, new List<ShapeData> { emptyShape });
+            List<ShapeCandidate> validShapes = _matcher.FindValidCandidates(start, new List<ShapeData> { emptyShape });
 
             // Assert
             LogAssert.Expect(LogType.Error, new Regex("No viable origins found"));
@@ -469,7 +469,7 @@ namespace RyansLibrary.Labyrinth
         }
 
         /// <summary>
-        /// Passing a null shape list. Documents that CheckValidShapes has no null guard - it
+        /// Passing a null shape list. Documents that FindValidCandidates has no null guard - it
         /// dereferences possibleShapes.Count before anything else. If a guard is added later this
         /// test should be flipped to assert the null/error return instead.
         /// </summary>
@@ -481,7 +481,7 @@ namespace RyansLibrary.Labyrinth
             Blueprint start = AddBlueprint(o);
 
             // Act / Assert
-            _parser.CheckValidShapes(start, null);
+            _matcher.FindValidCandidates(start, null);
 
             // Assert
             LogAssert.Expect(LogType.Error, "Parsing Failed - No possible shapes to parse.");
@@ -512,7 +512,7 @@ namespace RyansLibrary.Labyrinth
             List<ShapeData> onlyLong = new List<ShapeData> { _shapes[1] };      // 2x1x1
 
             // Act
-            List<ShapeCandidate> validShapes = _parser.CheckValidShapes(start, onlyLong);
+            List<ShapeCandidate> validShapes = _matcher.FindValidCandidates(start, onlyLong);
 
             // Assert
             Assert.AreEqual(1, validShapes.Count);
@@ -538,7 +538,7 @@ namespace RyansLibrary.Labyrinth
             List<ShapeData> onlyTall = new List<ShapeData> { _shapes[2] };      // 1x2x1
 
             // Act
-            List<ShapeCandidate> validShapes = _parser.CheckValidShapes(start, onlyTall);
+            List<ShapeCandidate> validShapes = _matcher.FindValidCandidates(start, onlyTall);
 
             // Assert
             Assert.AreEqual(1, validShapes.Count);
@@ -566,7 +566,7 @@ namespace RyansLibrary.Labyrinth
             List<ShapeData> onlyLong = new List<ShapeData> { _shapes[1] };      // 2x1x1
 
             // Act
-            List<ShapeCandidate> validShapes = _parser.CheckValidShapes(middle, onlyLong);
+            List<ShapeCandidate> validShapes = _matcher.FindValidCandidates(middle, onlyLong);
 
             // Assert
             Assert.AreEqual(2, validShapes.Count);
@@ -599,7 +599,7 @@ namespace RyansLibrary.Labyrinth
             ShapeData bar = MakeShape(Vector3Int.zero, new Vector3Int(1, 0, 0), new Vector3Int(2, 0, 0));
 
             // Act
-            List<ShapeCandidate> validShapes = _parser.CheckValidShapes(end, new List<ShapeData> { bar });
+            List<ShapeCandidate> validShapes = _matcher.FindValidCandidates(end, new List<ShapeData> { bar });
 
             // Assert
             Assert.AreEqual(1, validShapes.Count);
@@ -635,7 +635,7 @@ namespace RyansLibrary.Labyrinth
             ShapeData bar = MakeShape(Vector3Int.zero, new Vector3Int(1, 0, 0), new Vector3Int(2, 0, 0));
 
             // Act
-            List<ShapeCandidate> validShapes = _parser.CheckValidShapes(junction, new List<ShapeData> { bar });
+            List<ShapeCandidate> validShapes = _matcher.FindValidCandidates(junction, new List<ShapeData> { bar });
 
             // Assert
             Assert.IsNotNull(validShapes);
@@ -674,7 +674,7 @@ namespace RyansLibrary.Labyrinth
                 );
 
             // Act
-            List<ShapeCandidate> validShapes = _parser.CheckValidShapes(armA, new List<ShapeData> { lTromino });
+            List<ShapeCandidate> validShapes = _matcher.FindValidCandidates(armA, new List<ShapeData> { lTromino });
 
             // Assert
             Assert.AreEqual(1, validShapes.Count);
@@ -715,7 +715,7 @@ namespace RyansLibrary.Labyrinth
                 new Vector3Int(1, 0, 1));
 
             // Act
-            List<ShapeCandidate> validShapes = _parser.CheckValidShapes(corner, new List<ShapeData> { lTromino });
+            List<ShapeCandidate> validShapes = _matcher.FindValidCandidates(corner, new List<ShapeData> { lTromino });
 
             // Assert
             Assert.IsNotNull(validShapes);
@@ -756,7 +756,7 @@ namespace RyansLibrary.Labyrinth
             ShapeData bar = MakeShape(Vector3Int.zero, new Vector3Int(1, 0, 0), new Vector3Int(2, 0, 0));
 
             // Act
-            List<ShapeCandidate> validShapes = _parser.CheckValidShapes(middle, new List<ShapeData> { bar });
+            List<ShapeCandidate> validShapes = _matcher.FindValidCandidates(middle, new List<ShapeData> { bar });
 
             // Assert
             Assert.AreEqual(3, validShapes.Count);
@@ -816,7 +816,7 @@ namespace RyansLibrary.Labyrinth
             ShapeData square = _shapes[3];      // 2x1x2
 
             // Act
-            List<ShapeCandidate> validShapes = _parser.CheckValidShapes(middle, new List<ShapeData> { square });
+            List<ShapeCandidate> validShapes = _matcher.FindValidCandidates(middle, new List<ShapeData> { square });
 
             // Assert
             Assert.AreEqual(2, validShapes.Count);
@@ -858,7 +858,7 @@ namespace RyansLibrary.Labyrinth
                 (Vector3Int.right, CellState.NoBlueprint));
 
             // Act
-            List<ShapeCandidate> validShapes = _parser.CheckValidShapes(start, new List<ShapeData> { isolatedSingle });
+            List<ShapeCandidate> validShapes = _matcher.FindValidCandidates(start, new List<ShapeData> { isolatedSingle });
 
             // Assert
             Assert.IsNotNull(validShapes);
@@ -887,7 +887,7 @@ namespace RyansLibrary.Labyrinth
             ShapeData disjoint = MakeShape(Vector3Int.zero, new Vector3Int(2, 0, 0));
 
             // Act
-            List<ShapeCandidate> validShapes = _parser.CheckValidShapes(start, new List<ShapeData> { disjoint });
+            List<ShapeCandidate> validShapes = _matcher.FindValidCandidates(start, new List<ShapeData> { disjoint });
 
             // Assert
             Assert.IsNotNull(validShapes);
@@ -913,8 +913,8 @@ namespace RyansLibrary.Labyrinth
             ShapeData turningLong = MakeRotatableShape(Vector3Int.zero, Vector3Int.right);
 
             // Act
-            List<ShapeCandidate> fixedShapes = _parser.CheckValidShapes(start, new List<ShapeData> { fixedLong });
-            List<ShapeCandidate> turnedShapes = _parser.CheckValidShapes(start, new List<ShapeData> { turningLong });
+            List<ShapeCandidate> fixedShapes = _matcher.FindValidCandidates(start, new List<ShapeData> { fixedLong });
+            List<ShapeCandidate> turnedShapes = _matcher.FindValidCandidates(start, new List<ShapeData> { turningLong });
 
             // Assert
             Assert.AreEqual(0, fixedShapes.Count);
@@ -941,7 +941,7 @@ namespace RyansLibrary.Labyrinth
                 (Vector3Int.right, CellState.NeedBlueprint));
 
             // Act
-            List<ShapeCandidate> validShapes = _parser.CheckValidShapes(start, new List<ShapeData> { needsRight });
+            List<ShapeCandidate> validShapes = _matcher.FindValidCandidates(start, new List<ShapeData> { needsRight });
 
             // Assert
             Assert.AreEqual(1, validShapes.Count);
@@ -968,7 +968,7 @@ namespace RyansLibrary.Labyrinth
             _shape.Cells.Add(Vector3Int.zero, CellState.Blueprint);
 
             // Act      (Execute the code you're testing)
-            bool result = _parser.CheckConfigs(Vector3Int.zero, _shape, b1);
+            bool result = _matcher.CheckConfigs(Vector3Int.zero, _shape, b1);
 
             // Assert   (Make sure results are what you expect)
             Assert.IsTrue(result);
@@ -989,7 +989,7 @@ namespace RyansLibrary.Labyrinth
             _shape.Cells.Add(Vector3Int.right, CellState.NoBlueprint);  // Requires there to not be a blueprint to the right
 
             // Act
-            bool result = _parser.CheckConfigs(Vector3Int.zero, _shape, b1);
+            bool result = _matcher.CheckConfigs(Vector3Int.zero, _shape, b1);
 
             // Assert
             Assert.IsFalse(result);
@@ -1006,7 +1006,7 @@ namespace RyansLibrary.Labyrinth
             _shape.Cells.Add(Vector3Int.right, CellState.NoBlueprint);  // Requires there to not be a blueprint to the right
 
             // Act
-            bool result = _parser.CheckConfigs(Vector3Int.zero, _shape, b1);
+            bool result = _matcher.CheckConfigs(Vector3Int.zero, _shape, b1);
 
             // Assert
             Assert.IsTrue(result);
@@ -1028,7 +1028,7 @@ namespace RyansLibrary.Labyrinth
             _shape.Cells.Add(Vector3Int.zero, CellState.Blueprint);
 
             // Act
-            bool result = _parser.CheckConfigs(Vector3Int.zero, _shape, b1);
+            bool result = _matcher.CheckConfigs(Vector3Int.zero, _shape, b1);
 
             // Assert
             Assert.IsTrue(result);
@@ -1062,7 +1062,7 @@ namespace RyansLibrary.Labyrinth
             _shape.Cells.Add(Vector3Int.left, CellState.Blueprint);
 
             // Act
-            bool result = _parser.CheckConfigs(Vector3Int.zero, _shape, b1);
+            bool result = _matcher.CheckConfigs(Vector3Int.zero, _shape, b1);
 
             // Assert
             Assert.IsTrue(result);
@@ -1096,7 +1096,7 @@ namespace RyansLibrary.Labyrinth
             _shape.Cells.Add(Vector3Int.left, CellState.NoBlueprint);
 
             // Act
-            bool result = _parser.CheckConfigs(Vector3Int.zero, _shape, b1);
+            bool result = _matcher.CheckConfigs(Vector3Int.zero, _shape, b1);
 
             // Assert
             Assert.IsFalse(result);
@@ -1119,7 +1119,7 @@ namespace RyansLibrary.Labyrinth
             _shape.Cells.Add(Vector3Int.right, CellState.Blueprint);
 
             // Act
-            bool result = _parser.CheckConfigs(Vector3Int.right, _shape, b2);
+            bool result = _matcher.CheckConfigs(Vector3Int.right, _shape, b2);
 
             // Assert
             Assert.IsTrue(result);
@@ -1144,7 +1144,7 @@ namespace RyansLibrary.Labyrinth
             _shape.Cells.Add(Vector3Int.right + Vector3Int.up, CellState.Blueprint);
 
             // Act
-            bool result = _parser.CheckConfigs(Vector3Int.right, _shape, b2);
+            bool result = _matcher.CheckConfigs(Vector3Int.right, _shape, b2);
 
             // Assert
             Assert.IsFalse(result);
@@ -1167,7 +1167,7 @@ namespace RyansLibrary.Labyrinth
             // Missing a cell at (1,0,0) which is required for the shape to match the blueprint
 
             // Act
-            bool result = _parser.CheckConfigs(Vector3Int.right, _shape, b2);
+            bool result = _matcher.CheckConfigs(Vector3Int.right, _shape, b2);
 
             // Assert
             Assert.IsFalse(result);
@@ -1180,7 +1180,7 @@ namespace RyansLibrary.Labyrinth
         /// constraint, not part of the room, so the check fails even though a blueprint sits on the cell
         /// and all six neighbours are DontCare.
         ///
-        /// This guards ParseBlueprints, which calls CheckConfigs with arbitrary offsets via
+        /// This guards MatchFrom, which calls CheckConfigs with arbitrary offsets via
         /// candidate.Anchor + localPosition and can land on a constraint cell.
         /// </summary>
         [TestCase(CellState.NoBlueprint)]
@@ -1195,7 +1195,7 @@ namespace RyansLibrary.Labyrinth
             ShapeData shape = MakeShapeStates((Vector3Int.zero, state));
 
             // Act
-            bool result = _parser.CheckConfigs(Vector3Int.zero, shape, b1);
+            bool result = _matcher.CheckConfigs(Vector3Int.zero, shape, b1);
 
             // Assert
             Assert.IsFalse(result);
@@ -1217,9 +1217,9 @@ namespace RyansLibrary.Labyrinth
                 (Vector3Int.right, CellState.NeedBlueprint));
 
             // Act / Assert
-            Assert.IsFalse(_parser.CheckConfigs(Vector3Int.zero, needsRight, b1));      // nothing to the right yet
+            Assert.IsFalse(_matcher.CheckConfigs(Vector3Int.zero, needsRight, b1));      // nothing to the right yet
             AddBlueprint(o + Vector3Int.right);
-            Assert.IsTrue(_parser.CheckConfigs(Vector3Int.zero, needsRight, b1));
+            Assert.IsTrue(_matcher.CheckConfigs(Vector3Int.zero, needsRight, b1));
         }
 
         /// <summary>
@@ -1246,8 +1246,8 @@ namespace RyansLibrary.Labyrinth
                 (Vector3Int.down, CellState.NoBlueprint));
 
             // Act / Assert
-            Assert.IsFalse(_parser.CheckConfigs(Vector3Int.zero, needsUpAndDown, b1));
-            Assert.IsTrue(_parser.CheckConfigs(Vector3Int.zero, needsUpOnly, b1));
+            Assert.IsFalse(_matcher.CheckConfigs(Vector3Int.zero, needsUpAndDown, b1));
+            Assert.IsTrue(_matcher.CheckConfigs(Vector3Int.zero, needsUpOnly, b1));
         }
         #endregion
 

@@ -94,7 +94,7 @@ namespace RyansLibrary.Labyrinth
 
             // Act/Assert
             Assert.DoesNotThrow(() => generator = new RoomGenerator(null, k_gridUnitSize, _container));
-            Assert.IsFalse(generator.ParsePathAndGenerateRooms(_path));
+            Assert.IsFalse(generator.GenerateRoomsFromPath(_path));
             AssertErrorLogged();
         }
 
@@ -108,7 +108,7 @@ namespace RyansLibrary.Labyrinth
             CaptureErrorLogs();
 
             // Act
-            bool result = generator.ParsePathAndGenerateRooms(_path);
+            bool result = generator.GenerateRoomsFromPath(_path);
 
             // Assert
             Assert.IsFalse(result);
@@ -126,7 +126,7 @@ namespace RyansLibrary.Labyrinth
             SetRoomShapes(_path, MakeShapeEntry(_shape1x1x1, 1, _prefab1x1x1));
 
             // Act
-            bool result = _generator.ParsePathAndGenerateRooms(_path);
+            bool result = _generator.GenerateRoomsFromPath(_path);
 
             // Assert
             Assert.IsTrue(result);
@@ -145,7 +145,7 @@ namespace RyansLibrary.Labyrinth
             SetRoomShapes(_path, MakeShapeEntry(_shape2x1x1, 1, _prefab2x1x1));
 
             // Act
-            bool result = _generator.ParsePathAndGenerateRooms(_path);
+            bool result = _generator.GenerateRoomsFromPath(_path);
 
             // Assert
             Assert.IsTrue(result);
@@ -170,7 +170,7 @@ namespace RyansLibrary.Labyrinth
             SetRoomShapes(_path, MakeShapeEntry(_shape2x1x1, 1, _prefab2x1x1));
 
             // Act
-            bool result = _generator.ParsePathAndGenerateRooms(_path);
+            bool result = _generator.GenerateRoomsFromPath(_path);
 
             // Assert
             Assert.IsTrue(result);
@@ -188,7 +188,7 @@ namespace RyansLibrary.Labyrinth
             CaptureErrorLogs();
 
             // Act
-            Assert.DoesNotThrow(() => result = _generator.ParsePathAndGenerateRooms(null));
+            Assert.DoesNotThrow(() => result = _generator.GenerateRoomsFromPath(null));
 
             // Assert
             Assert.IsFalse(result);
@@ -204,7 +204,7 @@ namespace RyansLibrary.Labyrinth
             LogAssert.Expect(LogType.Error, new Regex("was null or not initialized"));
 
             // Act
-            bool result = _generator.ParsePathAndGenerateRooms(path);
+            bool result = _generator.GenerateRoomsFromPath(path);
 
             // Assert
             Assert.IsFalse(result);
@@ -218,7 +218,7 @@ namespace RyansLibrary.Labyrinth
             LogAssert.Expect(LogType.Error, new Regex("was null or not initialized"));
 
             // Act
-            bool result = _generator.ParsePathAndGenerateRooms(_path);
+            bool result = _generator.GenerateRoomsFromPath(_path);
 
             // Assert
             Assert.IsFalse(result);
@@ -232,7 +232,7 @@ namespace RyansLibrary.Labyrinth
             LogAssert.Expect(LogType.Error, new Regex("has no blueprints to parse"));
 
             // Act
-            bool result = _generator.ParsePathAndGenerateRooms(_path);
+            bool result = _generator.GenerateRoomsFromPath(_path);
 
             // Assert
             Assert.IsFalse(result);
@@ -249,7 +249,7 @@ namespace RyansLibrary.Labyrinth
             SetRoomShapes(_path, MakeShapeEntry(_shape1x1x1, 1, _prefab1x1x1));
 
             // Act
-            bool result = _generator.ParsePathAndGenerateRooms(_path);
+            bool result = _generator.GenerateRoomsFromPath(_path);
 
             // Assert
             Assert.IsTrue(result);
@@ -271,7 +271,7 @@ namespace RyansLibrary.Labyrinth
             SetRoomShapes(_path, MakeShapeEntry(_shape1x1x1, 1, _prefab1x1x1));
 
             // Act
-            bool result = _generator.ParsePathAndGenerateRooms(_path);
+            bool result = _generator.GenerateRoomsFromPath(_path);
 
             // Assert
             Assert.IsTrue(result);
@@ -292,7 +292,7 @@ namespace RyansLibrary.Labyrinth
             SetRoomShapes(_path, MakeShapeEntry(_shape1x1x1, 1, _prefab1x1x1));
 
             // Act
-            bool result = _generator.ParsePathAndGenerateRooms(_path);
+            bool result = _generator.GenerateRoomsFromPath(_path);
 
             // Assert
             Assert.IsTrue(result);
@@ -311,7 +311,7 @@ namespace RyansLibrary.Labyrinth
             CaptureErrorLogs();
 
             // Act
-            Assert.DoesNotThrow(() => result = _generator.ParsePathAndGenerateRooms(_path));
+            Assert.DoesNotThrow(() => result = _generator.GenerateRoomsFromPath(_path));
 
             // Assert
             Assert.IsFalse(result);
@@ -327,7 +327,7 @@ namespace RyansLibrary.Labyrinth
             CaptureErrorLogs();
 
             // Act
-            bool result = _generator.ParsePathAndGenerateRooms(_path);
+            bool result = _generator.GenerateRoomsFromPath(_path);
 
             // Assert
             Assert.IsFalse(result);
@@ -351,7 +351,7 @@ namespace RyansLibrary.Labyrinth
             LogAssert.Expect(LogType.Error, new Regex("No valid candidates found"));
 
             // Act
-            bool result = _generator.ParsePathAndGenerateRooms(_path);
+            bool result = _generator.GenerateRoomsFromPath(_path);
 
             // Assert
             Assert.IsFalse(result);
@@ -369,7 +369,7 @@ namespace RyansLibrary.Labyrinth
             SetRoomShapes(_path, MakeShapeEntry(_shape1x1x1, 1, _prefab1x1x1), MakeShapeEntry(_shape2x1x1, 1, _prefab2x1x1));
 
             // Act
-            bool result = _generator.CheckParsable(_path, out List<ShapeData> shapes);
+            bool result = _generator.CheckValid(_path, out List<ShapeData> shapes);
 
             // Assert
             Assert.IsTrue(result);
@@ -385,7 +385,7 @@ namespace RyansLibrary.Labyrinth
             CaptureErrorLogs();
 
             // Act
-            Assert.DoesNotThrow(() => result = _generator.CheckParsable(null, out shapes));
+            Assert.DoesNotThrow(() => result = _generator.CheckValid(null, out shapes));
 
             // Assert
             Assert.IsFalse(result);
@@ -405,10 +405,10 @@ namespace RyansLibrary.Labyrinth
             Blueprint b1 = AddBlueprint(o);
             Blueprint b2 = AddBlueprint(o + Vector3Int.right);
             SetRoomShapes(_path, MakeShapeEntry(_shape2x1x1, 1, _prefab2x1x1));
-            _generator.CheckParsable(_path, out List<ShapeData> shapes);
+            _generator.CheckValid(_path, out List<ShapeData> shapes);
 
             // Act
-            Room room = _generator.ParseBlueprintAndGenerateRoom(_path, shapes, b1);
+            Room room = _generator.MatchAndGenerateRoomFromBlueprint(_path, shapes, b1);
 
             // Assert
             Assert.IsNotNull(room);
@@ -423,12 +423,12 @@ namespace RyansLibrary.Labyrinth
             // Arrange
             Blueprint b1 = AddBlueprint(RandomVector());
             SetRoomShapes(_path, MakeShapeEntry(_shape1x1x1, 0, _prefab1x1x1));
-            _generator.CheckParsable(_path, out List<ShapeData> shapes);
+            _generator.CheckValid(_path, out List<ShapeData> shapes);
             LogAssert.Expect(LogType.Error, new Regex("No shape chosen for generation"));
             LogAssert.Expect(LogType.Error, new Regex("No candidates chosen from bucketed list"));
 
             // Act
-            Room room = _generator.ParseBlueprintAndGenerateRoom(_path, shapes, b1);
+            Room room = _generator.MatchAndGenerateRoomFromBlueprint(_path, shapes, b1);
 
             // Assert
             Assert.IsNull(room);
@@ -448,7 +448,7 @@ namespace RyansLibrary.Labyrinth
             LogAssert.Expect(LogType.Error, new Regex("No room chosen from shape"));
 
             // Act
-            bool result = _generator.ParsePathAndGenerateRooms(_path);
+            bool result = _generator.GenerateRoomsFromPath(_path);
 
             // Assert
             Assert.IsFalse(result);
@@ -465,7 +465,7 @@ namespace RyansLibrary.Labyrinth
             LogAssert.Expect(LogType.Error, new Regex("No room chosen from shape"));
 
             // Act
-            bool result = _generator.ParsePathAndGenerateRooms(_path);
+            bool result = _generator.GenerateRoomsFromPath(_path);
 
             // Assert
             Assert.IsFalse(result);
@@ -482,7 +482,7 @@ namespace RyansLibrary.Labyrinth
             CaptureErrorLogs();
 
             // Act
-            Assert.DoesNotThrow(() => result = _generator.ParsePathAndGenerateRooms(_path));
+            Assert.DoesNotThrow(() => result = _generator.GenerateRoomsFromPath(_path));
 
             // Assert
             Assert.IsFalse(result);
@@ -499,7 +499,7 @@ namespace RyansLibrary.Labyrinth
             LogAssert.Expect(LogType.Error, new Regex("No candidates chosen from bucketed list"));
 
             // Act
-            bool result = _generator.ParsePathAndGenerateRooms(_path);
+            bool result = _generator.GenerateRoomsFromPath(_path);
 
             // Assert
             Assert.IsFalse(result);
@@ -515,7 +515,7 @@ namespace RyansLibrary.Labyrinth
             LogAssert.Expect(LogType.Error, new Regex("No candidates chosen from bucketed list"));
 
             // Act
-            bool result = _generator.ParsePathAndGenerateRooms(_path);
+            bool result = _generator.GenerateRoomsFromPath(_path);
 
             // Assert
             Assert.IsFalse(result);
@@ -529,7 +529,7 @@ namespace RyansLibrary.Labyrinth
             SetRoomShapes(_path, MakeShapeEntry(_shape1x1x1, int.MaxValue, _prefab1x1x1));
 
             // Act
-            bool result = _generator.ParsePathAndGenerateRooms(_path);
+            bool result = _generator.GenerateRoomsFromPath(_path);
 
             // Assert
             Assert.IsTrue(result);
@@ -548,7 +548,7 @@ namespace RyansLibrary.Labyrinth
             LogAssert.Expect(LogType.Error, new Regex("No room chosen from shape"));
 
             // Act
-            bool result = _generator.ParsePathAndGenerateRooms(_path);
+            bool result = _generator.GenerateRoomsFromPath(_path);
 
             // Assert
             Assert.IsFalse(result);
@@ -1298,10 +1298,10 @@ namespace RyansLibrary.Labyrinth
             Vector3Int o = RandomVector();
             Blueprint b1 = AddBlueprint(o);
             AddBlueprint(o + Vector3Int.forward);
-            BlueprintParser parser = new BlueprintParser(_context.BlueprintDictionary);
+            ShapeMatcher parser = new ShapeMatcher(_context.BlueprintDictionary);
 
             // Act
-            List<ShapeCandidate> candidates = parser.CheckValidShapes(b1, new List<ShapeData> { _shape2x1x1 });
+            List<ShapeCandidate> candidates = parser.FindValidCandidates(b1, new List<ShapeData> { _shape2x1x1 });
 
             // Assert
             Assert.AreEqual(2, candidates.Count);
@@ -1326,7 +1326,7 @@ namespace RyansLibrary.Labyrinth
                 SetRoomShapes(_path, MakeShapeEntry(_shape2x1x1, 1, _prefab2x1x1));
 
                 // Act
-                bool result = _generator.ParsePathAndGenerateRooms(_path);
+                bool result = _generator.GenerateRoomsFromPath(_path);
 
                 // Assert
                 Assert.IsTrue(result);
@@ -1354,7 +1354,7 @@ namespace RyansLibrary.Labyrinth
             SetRoomShapes(_path, MakeShapeEntry(shapeL, 1, prefabL));
 
             // Act
-            bool result = _generator.ParsePathAndGenerateRooms(_path);
+            bool result = _generator.GenerateRoomsFromPath(_path);
 
             // Assert
             Assert.IsTrue(result);

@@ -77,8 +77,7 @@ namespace RyansLibrary.Labyrinth
     ///      for debugging via DebugSequential/AdvanceOperation/AdvanceOperationsAll). This is where the abstract Blueprint grid actually
     ///      gets filled in.
     ///   4. GenerateRooms - walks the finished Blueprint grid and hands it to RoomGenerator to instantiate real room
-    ///      prefabs in world space (a coroutine so the parser can be stepped one room at a time for debugging via
-    ///      DebugParserSequential/AdvanceParser/AdvanceParserAll).
+    ///      prefabs in world space.
     /// Splitting "decide the algorithm" (stage 2) from "run it" (stage 3) is what the whole BlueprintOperation graph
     /// design is for.
     /// </summary>
@@ -106,8 +105,8 @@ namespace RyansLibrary.Labyrinth
         public static event Action OnSeedUpdate;
 
         // Room Events
-        public static event Action OnRoomParseStarted;
-        public static event Action OnRoomParseDone;
+        public static event Action OnRoomMatchingStarted;
+        public static event Action OnRoomMatchingDone;
 
         // ***** Inspector Values *****
         [Tooltip("Enables map generation.")]
@@ -154,13 +153,13 @@ namespace RyansLibrary.Labyrinth
         private bool _hasGenerated;
         public bool HasGenerated => _hasGenerated;
         private bool _isExecutingOperations;
-        private bool _isParsing;
+        private bool _isMatching;
 
         // Stepwise Debugging
         private bool _debugOperationSequential = true;
         public bool DebugOperationSequential => _debugOperationSequential;
-        private bool _debugParserSequential = true;
-        public bool DebugParserSequential => _debugParserSequential;
+        private bool _debugMatcherSequential = true;
+        public bool DebugMatcherSequential => _debugMatcherSequential;
 
         // Storage for blueprints and blueprint operations
         private MapGenerationContext _context;
@@ -169,7 +168,7 @@ namespace RyansLibrary.Labyrinth
 
         // Stepwise procedures; separate budgets so leftover operation steps never spawn rooms
         private readonly StepGate _operationGate = new();
-        private readonly StepGate _parserGate = new();
+        private readonly StepGate _matcherGate = new();
         #endregion
 
         #region Mono
@@ -262,9 +261,8 @@ namespace RyansLibrary.Labyrinth
         /// 1. Initialization
         /// 2. Zone Spawning
         /// 3. Load and Execute Blueprint Operations
-        /// 4. Generate _rooms
+        /// 4. Match and Generate Rooms
         /// </summary>
-        /// <returns></returns>
         private IEnumerator GenerateLabyrinth()
         {
             // Do not Generate a labyrinth if one is already generating
@@ -286,10 +284,10 @@ namespace RyansLibrary.Labyrinth
             // Load all blueprint data and operations into memory
             LoadOperations();
 
-            // Parse the blueprint and generate rooms
+            // Parse the blueprints and generate rooms
             yield return StartCoroutine(ExecuteOperations());
 
-            // Parse the blueprint and generate rooms
+            // Parse the blueprints and generate rooms
             yield return StartCoroutine(GenerateRooms());
 
             // Labyrinth Generation Success
@@ -397,7 +395,7 @@ namespace RyansLibrary.Labyrinth
             _operationGate.AdvanceAll();
         }
 
-        public void AdvanceParser(int stepLength)
+        public void AdvanceMatcher(int stepLength)
         {
             if (_isExecutingOperations)
                 return;
@@ -406,10 +404,10 @@ namespace RyansLibrary.Labyrinth
             if (!_isGenerating || _hasGenerated)
                 return;
 
-            _parserGate.Advance(stepLength);
+            _matcherGate.Advance(stepLength);
         }
 
-        public void AdvanceParserAll()
+        public void AdvanceMatcherAll()
         {
             if (_isExecutingOperations)
                 return;
@@ -418,7 +416,7 @@ namespace RyansLibrary.Labyrinth
             if (!_isGenerating || _hasGenerated)
                 return;
 
-            _parserGate.AdvanceAll();
+            _matcherGate.AdvanceAll();
         }
 
         private IEnumerator ExecuteOperations()
@@ -477,9 +475,9 @@ namespace RyansLibrary.Labyrinth
 
         private IEnumerator GenerateRooms()
         {
-            OnRoomParseStarted?.Invoke();
+            OnRoomMatchingStarted?.Invoke();
 
-            _isParsing = true;
+            _isMatching = true;
 
             // Generate Zone Connection _rooms
             // Since the connection zones are just a zone generate rooms normally
@@ -494,9 +492,9 @@ namespace RyansLibrary.Labyrinth
                 yield return StartCoroutine(GenerateZoneRooms(zone));
             }
 
-            _isParsing = false;
+            _isMatching = false;
 
-            OnRoomParseDone?.Invoke();
+            OnRoomMatchingDone?.Invoke();
 
             if (_debugBlueprintLogs) Debug.Log("End of room generation.");
         }
@@ -518,8 +516,8 @@ namespace RyansLibrary.Labyrinth
             // Reset stepwise procedure values
             if (_operationGate != null)
                 _operationGate.Reset();
-            if (_parserGate != null)
-                _parserGate.Reset();
+            if (_matcherGate != null)
+                _matcherGate.Reset();
 
             DestroyAllRooms();      // Destroy all rooms from last generation
 
@@ -946,9 +944,9 @@ namespace RyansLibrary.Labyrinth
                 yield break;
             }
 
-            // All of a zone's unique rooms spawn together in one parser step
-            if (_debugParserSequential && zone.UniqueRooms.Count > 0)
-                yield return _parserGate.WaitForStep();
+            // All of a zone's unique rooms spawn together in one matching step
+            if (_debugMatcherSequential && zone.UniqueRooms.Count > 0)
+                yield return _matcherGate.WaitForStep();
 
             // Generate Unique _rooms
             if (!GenerateUniqueRooms(zone))
@@ -975,10 +973,10 @@ namespace RyansLibrary.Labyrinth
                 if (_debugRoomGeneratorLogs) Debug.Log("Blueprint Room: " + actualPosition + "has available cells disabled.");
             }
 
-            // Generate _rooms along main path
+            // Generate rooms along main path
             yield return StartCoroutine(GeneratePathRooms(zone, zone.MainPath));
 
-            // Generate _rooms along alt. paths
+            // Generate rooms along alt. paths
             foreach (Path path in zone.Paths)
             {
                 yield return StartCoroutine(GeneratePathRooms(zone, path));
@@ -986,12 +984,12 @@ namespace RyansLibrary.Labyrinth
         }
 
         /// <summary>
-        /// Parses a path and generates its rooms one blueprint at a time. With stepwise parser debugging on, halts
+        /// Parses a path and generates its rooms one blueprint at a time. With stepwise matcher debugging on, halts
         /// before each room until stepped; otherwise every room spawns in the same frame.
         /// </summary>
         private IEnumerator GeneratePathRooms(Zone zone, Path path)
         {
-            if (!_roomGenerator.CheckParsable(path, out List<ShapeData> shapes))
+            if (!_roomGenerator.CheckValid(path, out List<ShapeData> shapes))
             {
                 Debug.LogError($"Path Room Generation for path {path} in zone {zone} failed.");
                 GenerationFailed();
@@ -1004,12 +1002,12 @@ namespace RyansLibrary.Labyrinth
                 if (!blueprint.Available)
                     continue;
 
-                // Halt the parser
-                if (_debugParserSequential)
-                    yield return _parserGate.WaitForStep();
+                // Halt the matcher
+                if (_debugMatcherSequential)
+                    yield return _matcherGate.WaitForStep();
 
                 // Room generation failed for path; stop algorithm
-                if (_roomGenerator.ParseBlueprintAndGenerateRoom(path, shapes, blueprint) == null)
+                if (_roomGenerator.MatchAndGenerateRoomFromBlueprint(path, shapes, blueprint) == null)
                 {
                     Debug.LogError($"Path Room Generation for path {path} in zone {zone} failed.");
                     GenerationFailed();
@@ -1018,7 +1016,7 @@ namespace RyansLibrary.Labyrinth
             }
         }
 
-        // Unlike ParsePathAndGenerateRooms (which picks a room shape/prefab based on the path's blueprint layout),
+        // Unlike GenerateRoomsFromPath (which picks a room shape/prefab based on the path's blueprint layout),
         // unique rooms already know their exact prefab from UniqueRoomEntry, so this just instantiates it directly at its
         // resolved position and copies over whichever entranceway flags were set on the blueprint grid during
         // generation (so doors line up with whatever corridor was pathfound into this room).
@@ -1158,9 +1156,9 @@ namespace RyansLibrary.Labyrinth
             _debugOperationSequential = toggle;
         }
 
-        public void ToggleParserStepwiseDebugging(bool toggle)
+        public void ToggleMatcherStepwiseDebugging(bool toggle)
         {
-            _debugParserSequential = toggle;
+            _debugMatcherSequential = toggle;
         }
         #endregion
 
@@ -1344,28 +1342,28 @@ namespace RyansLibrary.Labyrinth
                     Debug.Log($"Blueprint stack trace set to {_debugBlueprintLogs}.");
                 }, true));
 
-            /// ******* Blueprint Parser Debugging Commands *******
-            // Blueprint parser step command - Step the blueprint parser by a desired amount of operations.
+            /// ******* Blueprint Matcher Debugging Commands *******
+            // Blueprint matcher step command - Step the blueprint matcher by a desired amount of operations.
             Console.CommandRegistry.RegisterCommand(new ConsoleCommand(
-                "mapgenerator.parser.step",
-                "When debugging will advance the blueprint parser by a desired amount of rooms.",
+                "mapgenerator.matcher.step",
+                "When debugging will advance the blueprint matcher by a desired amount of rooms.",
                 args =>
                 {
                     if (!_isGenerating)
                     {
-                        Debug.LogWarning("Cannot step blueprint parser when not generating.");
+                        Debug.LogWarning("Cannot step blueprint matcher when not generating.");
                         return;
                     }
 
                     if (_isExecutingOperations)
                     {
-                        Debug.LogWarning("Cannot step blueprint parser until blueprint execution is complete.");
+                        Debug.LogWarning("Cannot step blueprint matcher until blueprint execution is complete.");
                         return;
                     }
 
-                    if (!_isParsing)
+                    if (!_isMatching)
                     {
-                        Debug.Log("Cannot parse more blueprints. All blueprints parsed.");
+                        Debug.Log("Cannot match more blueprints. All blueprints matched.");
                         return;
                     }
 
@@ -1373,7 +1371,7 @@ namespace RyansLibrary.Labyrinth
 
                     if (args.Length < 1)        // No step amount given; default to stepping 1 room
                     {
-                        AdvanceParser(stepLength);
+                        AdvanceMatcher(stepLength);
                     }
                     else if (int.TryParse(args[0], out stepLength))      // Step amount given and is valid
                     {
@@ -1383,47 +1381,47 @@ namespace RyansLibrary.Labyrinth
                             return;
                         }
 
-                        AdvanceParser(stepLength);
+                        AdvanceMatcher(stepLength);
                     }
                     else
                     {
                         Debug.LogWarning($"Invalid argument '{args[0]}'. Please enter a positive amount of steps to advance.");
                     }
-                    Debug.Log($"Map generator parser parsed and generated {stepLength} room(s).");
+                    Debug.Log($"Map generator matcher advanced by {stepLength} room(s).");
                 }));
 
-            // Blueprint parser step all command - Parse all remaining blueprints in map.
+            // Blueprint matcher step all command - Match all remaining blueprints in map.
             Console.CommandRegistry.RegisterCommand(new ConsoleCommand(
-                "mapgenerator.parser.stepall",
-                "When debugging will execute all the remaining operations in the blueprint parser.",
+                "mapgenerator.matcher.stepall",
+                "When debugging will execute all the remaining operations in the blueprint matcher.",
                 args =>
                 {
                     if (!_isGenerating)
                     {
-                        Debug.LogWarning("Cannot step blueprint parser when not generating.");
+                        Debug.LogWarning("Cannot step blueprint matcher when not generating.");
                         return;
                     }
 
                     if (_isExecutingOperations)
                     {
-                        Debug.LogWarning("Cannot step blueprint parser until blueprint execution is complete.");
+                        Debug.LogWarning("Cannot step blueprint matcher until blueprint execution is complete.");
                         return;
                     }
 
-                    if (!_isParsing)
+                    if (!_isMatching)
                     {
-                        Debug.Log("Cannot parse more blueprints. All blueprints parsed.");
+                        Debug.Log("Cannot match more blueprints. All blueprints matched.");
                         return;
                     }
 
-                    AdvanceParserAll();
-                    Debug.Log("Map Generator parsed all remaining blueprints.");
+                    AdvanceMatcherAll();
+                    Debug.Log("Map Generator matched all remaining blueprints.");
                 }));
 
-            // Blueprint parser toggle stepwise command - Toggles pausing the parser after each room until stepped.
+            // Blueprint matcher toggle stepwise command - Toggles pausing the matcher after each room until stepped.
             Console.CommandRegistry.RegisterCommand(new ConsoleCommand(
-                "mapgenerator.parser.togglestepwise",
-                "Toggles stepping the blueprint parser one room at a time.",
+                "mapgenerator.matcher.togglestepwise",
+                "Toggles stepping the blueprint matcher one room at a time.",
                 args =>
                 {
                     if (args.Length < 1)
@@ -1433,18 +1431,18 @@ namespace RyansLibrary.Labyrinth
                     }
                     else if (args[0] == "true")
                     {
-                        ToggleParserStepwiseDebugging(true);
+                        ToggleMatcherStepwiseDebugging(true);
                     }
                     else if (args[0] == "false")
                     {
-                        ToggleParserStepwiseDebugging(false);
+                        ToggleMatcherStepwiseDebugging(false);
                     }
                     else
                     {
                         Debug.LogWarning($"Invalid argument '{args[0]}'. Please input either true or false.");
                     }
 
-                    Debug.Log($"Blueprint parser stepwise set to {_debugParserSequential}.");
+                    Debug.Log($"Blueprint matcher stepwise set to {_debugMatcherSequential}.");
                 }));
         }
         #endregion

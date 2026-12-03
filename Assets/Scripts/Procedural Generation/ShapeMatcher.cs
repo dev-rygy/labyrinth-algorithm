@@ -58,13 +58,12 @@ namespace RyansLibrary.Labyrinth
     }
 
     /// <summary>
-    /// Lexgen Parser.
-    /// Uses recursive descent based parsing to fit rooms on blueprints.
+    /// Uses shape matching to fit rooms on blueprints.
     /// </summary>
-    public class BlueprintParser
+    public class ShapeMatcher
     {
-        // Parser Directions
-        // Modify this for 2D parser if nessessary
+        // Matcher Directions
+        // Modify this for 2D parser if necessary
         private static readonly Vector3Int[] k_directions =
         {
             Vector3Int.left,
@@ -79,21 +78,21 @@ namespace RyansLibrary.Labyrinth
         private List<ShapeCandidate> _acceptedShapes;
         private Blueprint _baseBlueprint;
 
-        public BlueprintParser(Dictionary<Vector3Int, Blueprint> blueprintDictionary)
+        public ShapeMatcher(Dictionary<Vector3Int, Blueprint> blueprintDictionary)
         {
             _blueprintDictionary = blueprintDictionary;
         }
 
         /// <summary>
-        /// Recursion-based parsing algorithm that eliminates shapes one by one until a final candidate list is found that
+        /// Recursion-based algorithm that eliminates shapes one by one until a final candidate list is found that
         /// fits a set of adjacent blueprints. Basically fitting shapes in holes like that toddler game.
-        /// Top Level Function: Primes parser for new token check. Initilizes all needed data structures, and creates
+        /// Top Level Function: Primes matcher for new check. Initilizes all needed data structures, and creates
         /// candidate entries from shapes.
         /// </summary>
-        /// <param name="baseBlueprint">Starting point for token parsing.</param>
-        /// <param name="possibleShapes">Possible tokens; should be all possible shapes in zone.</param>
+        /// <param name="baseBlueprint">Starting point for matching.</param>
+        /// <param name="possibleShapes">Possible footprints; should be all possible shapes in zone.</param>
         /// <returns>All possible candidates found that can fit a range of available blueprints.</returns>
-        public List<ShapeCandidate> CheckValidShapes(Blueprint baseBlueprint, List<ShapeData> possibleShapes)
+        public List<ShapeCandidate> FindValidCandidates(Blueprint baseBlueprint, List<ShapeData> possibleShapes)
         {
             if (possibleShapes == null || possibleShapes.Count <= 0)
             {
@@ -150,19 +149,19 @@ namespace RyansLibrary.Labyrinth
                 return null;
             }
 
-            // Recursive Descent Based Parsing
-            ParseBlueprints(baseBlueprint, candidates, emptyVisitedSet);
+            // Recursively parse blueprints and eliminate candidates until a final list is found
+            MatchFrom(baseBlueprint, candidates, emptyVisitedSet);
 
             return _acceptedShapes;
         }
 
         /// <summary>
-        /// Recursion-based parsing algorithm that eliminates shapes one by one until a final candidate list is found that
+        /// Recursion-based algorithm that eliminates shapes one by one until a final list of candidates is found that
         /// fits a set of adjacent blueprints. Basically fitting shapes in holes like that toddler game.
         /// </summary>
-        /// <param name="currentBlueprint">Current blueprint being parsed</param>
-        /// <param name="candidates">Candidate shapes are the tokens.</param>
-        public void ParseBlueprints(Blueprint currentBlueprint, List<ShapeCandidate> candidates, HashSet<Blueprint> visited)
+        /// <param name="currentBlueprint">Current blueprint being parsed.</param>
+        /// <param name="candidates">Candidate shapes are the footprints.</param>
+        public void MatchFrom(Blueprint currentBlueprint, List<ShapeCandidate> candidates, HashSet<Blueprint> visited)
         {
             // We can only parse blueprints that are still available; not claimed
             if (!currentBlueprint.Available)
@@ -215,11 +214,11 @@ namespace RyansLibrary.Labyrinth
             }
             visitedBlueprintDictionary.Add(currentBlueprint);
 
-            // Parse new blueprint
+            // Walk to all adjacent blueprints and parse them with the remaining candidates
             foreach (var direction in k_directions)
             {
-                // Blueprint needs to exist and be available to walk into
-                if (!ParserPeek(currentBlueprint, direction, out Blueprint found))
+                // Try to get an avialable neighbor from the four cardinal directions; if not found then skip
+                if (!PeekNeighbor(currentBlueprint, direction, out Blueprint found))
                     continue;
 
                 // Already checked blueprint in this direction so don't parse
@@ -227,7 +226,7 @@ namespace RyansLibrary.Labyrinth
                     continue;
 
                 // Parse the neighbour with the shapes that are still viable
-                ParseBlueprints(found, nextRoundCandidates, visitedBlueprintDictionary);
+                MatchFrom(found, nextRoundCandidates, visitedBlueprintDictionary);
             }
         }
 
@@ -239,7 +238,7 @@ namespace RyansLibrary.Labyrinth
         /// <param name="position">Where to peek in the dictionary</param>
         /// <param name="found">Blueprint that was found with peek; otherwise null</param>
         /// <returns></returns>
-        private bool ParserPeek(Blueprint blueprint, Vector3Int position, out Blueprint found)
+        private bool PeekNeighbor(Blueprint blueprint, Vector3Int position, out Blueprint found)
         {
             if (_blueprintDictionary.TryGetValue(blueprint.Position + position, out found))
             {
